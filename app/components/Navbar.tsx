@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, Search, Menu, X } from 'lucide-react';
+import { useCart } from '@/app/store/useCart';
 
 const navLinks = [
   { name: "New Arrivals", href: "#new-arrivals" },
@@ -11,9 +12,25 @@ const navLinks = [
   { name: "Collections", href: "#collections" },
 ];
 
-export default function Navbar() {
+type NavbarProps = {
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  searchResults: {
+    id: number;
+    name: string;
+    brand: string;
+    price: string;
+    image: string;
+  }[];
+};
+
+export default function Navbar({ searchQuery, onSearchChange, searchResults }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const cart = useCart((state) => state.cart);
+  const setCartOpen = useCart((state) => state.setCartOpen);
+  const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -65,13 +82,77 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center space-x-4 md:space-x-6 z-50">
-            <button className="hidden md:block hover:scale-110 transition-transform">
-              <Search className="w-5 h-5 text-gray-600" />
-            </button>
-            <div className="relative cursor-pointer hover:scale-110 transition-transform">
-              <ShoppingBag className="w-5 h-5 text-gray-600" />
-              <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
+            <div className="relative hidden md:block">
+              <button
+                type="button"
+                className="hover:scale-110 transition-transform"
+                onClick={() => setIsSearchOpen((prev) => !prev)}
+              >
+                <Search className="w-5 h-5 text-gray-600" />
+              </button>
+              {isSearchOpen && (
+                <div className="absolute right-0 mt-3 w-80 bg-white border border-gray-100 rounded-2xl shadow-lg p-3">
+                  <div className="flex items-center gap-2">
+                    <Search className="w-4 h-4 text-gray-400" />
+                    <input
+                      value={searchQuery}
+                      onChange={(e) => onSearchChange(e.target.value)}
+                      placeholder="Search shoes or brands"
+                      className="w-full text-sm outline-none placeholder:text-gray-400"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => onSearchChange("")}
+                        className="text-gray-400 hover:text-gray-600"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                  {searchQuery && (
+                    <div className="mt-3 max-h-96 overflow-y-auto pr-1 space-y-2">
+                      {searchResults.length === 0 ? (
+                        <div className="text-xs text-gray-400 px-1 py-2">
+                          No matches yet. Try a brand or tech name.
+                        </div>
+                      ) : (
+                        searchResults.map((item) => (
+                          <a
+                            key={item.id}
+                            href={`#product-${item.id}`}
+                            className="flex items-center gap-3 rounded-xl border border-gray-100 p-2 hover:border-black/20 hover:bg-gray-50 transition-colors"
+                          >
+                            <div className="w-12 h-12 rounded-lg bg-gray-50 flex items-center justify-center overflow-hidden">
+                              <img src={item.image} alt={item.name} className="w-full h-full object-contain" />
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-sm font-semibold text-gray-900 leading-tight">{item.name}</p>
+                              <p className="text-[11px] text-gray-500">{item.brand}</p>
+                            </div>
+                            <span className="text-[11px] font-semibold text-gray-700">{item.price}</span>
+                          </a>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="relative cursor-pointer hover:scale-110 transition-transform"
+            >
+              <ShoppingBag className="w-5 h-5 text-gray-600" />
+              {itemCount > 0 ? (
+                <span className="absolute -top-2 -right-2 min-w-4 h-4 px-1 bg-red-500 text-white text-[10px] leading-4 rounded-full text-center font-bold">
+                  {itemCount}
+                </span>
+              ) : (
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full" />
+              )}
+            </button>
             
             {/* Mobile Toggle Button */}
             <button className="md:hidden p-1" onClick={() => setIsMobileOpen(!isMobileOpen)}>
@@ -90,6 +171,53 @@ export default function Navbar() {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-40 bg-white/95 backdrop-blur-xl pt-24 px-6 md:hidden flex flex-col"
           >
+            <div className="mb-6">
+              <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2">
+                <Search className="w-4 h-4 text-gray-400" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  placeholder="Search shoes or brands"
+                  className="w-full text-sm outline-none placeholder:text-gray-400 bg-transparent"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => onSearchChange("")}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              {searchQuery && (
+                <div className="mt-3 space-y-2">
+                  {searchResults.length === 0 ? (
+                    <div className="text-xs text-gray-400 px-1">
+                      No matches yet. Try a brand or tech name.
+                    </div>
+                  ) : (
+                    searchResults.map((item) => (
+                      <a
+                        key={item.id}
+                        href={`#product-${item.id}`}
+                        className="flex items-center gap-3 rounded-xl border border-gray-100 p-2 hover:border-black/20 hover:bg-gray-50 transition-colors"
+                        onClick={() => setIsMobileOpen(false)}
+                      >
+                        <div className="w-12 h-12 rounded-lg bg-gray-50 flex items-center justify-center overflow-hidden">
+                          <img src={item.image} alt={item.name} className="w-full h-full object-contain" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold text-gray-900 leading-tight">{item.name}</p>
+                          <p className="text-[11px] text-gray-500">{item.brand}</p>
+                        </div>
+                        <span className="text-[11px] font-semibold text-gray-700">{item.price}</span>
+                      </a>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
             <div className="flex flex-col space-y-6">
               {navLinks.map((link, index) => (
                 <motion.a

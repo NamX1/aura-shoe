@@ -4,67 +4,290 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, ArrowRight, Activity, Zap, Wind } from 'lucide-react';
 
+type Trait =
+  | "easy"
+  | "tempo"
+  | "race"
+  | "road"
+  | "mixed"
+  | "treadmill"
+  | "lowCadence"
+  | "highCadence"
+  | "neutral"
+  | "needsStability";
+
+type AnswerOption = {
+  label: string;
+  icon: React.ReactNode;
+  value: string;
+  traits: Trait[];
+  summary: string;
+};
+
 type Question = {
   id: number;
   text: string;
-  options: { label: string; icon: React.ReactNode; value: string }[];
+  options: AnswerOption[];
 };
 
 const questions: Question[] = [
   {
     id: 1,
-    text: "What is your main goal?",
+    text: "Your usual pace?",
     options: [
-      { label: "Daily Lifestyle", icon: <Wind className="w-4 h-4" />, value: "lifestyle" },
-      { label: "High Performance", icon: <Zap className="w-4 h-4" />, value: "performance" },
+      {
+        label: "Easy / Recovery",
+        icon: <Wind className="w-4 h-4" />,
+        value: "easy",
+        traits: ["easy"],
+        summary: "Easy pace",
+      },
+      {
+        label: "Steady / Tempo",
+        icon: <Activity className="w-4 h-4" />,
+        value: "tempo",
+        traits: ["tempo"],
+        summary: "Tempo pace",
+      },
+      {
+        label: "Fast / Race",
+        icon: <Zap className="w-4 h-4" />,
+        value: "race",
+        traits: ["race"],
+        summary: "Race pace",
+      },
     ]
   },
   {
     id: 2,
-    text: "Preferred cushioning feel?",
+    text: "Where do you run most?",
     options: [
-      { label: "Cloud Soft", icon: <Sparkles className="w-4 h-4" />, value: "soft" },
-      { label: "Responsive & Snap", icon: <Activity className="w-4 h-4" />, value: "responsive" },
+      {
+        label: "Road / City",
+        icon: <Activity className="w-4 h-4" />,
+        value: "road",
+        traits: ["road"],
+        summary: "Road terrain",
+      },
+      {
+        label: "Mixed (road + light trail)",
+        icon: <Wind className="w-4 h-4" />,
+        value: "mixed",
+        traits: ["mixed"],
+        summary: "Mixed terrain",
+      },
+      {
+        label: "Treadmill",
+        icon: <Sparkles className="w-4 h-4" />,
+        value: "treadmill",
+        traits: ["treadmill", "road"],
+        summary: "Treadmill miles",
+      },
     ]
   },
   {
     id: 3,
-    text: "Your aesthetic vibe?",
+    text: "Cadence / step rate?",
     options: [
-      { label: "Minimalist Clean", icon: <div className="w-3 h-3 bg-gray-300 rounded-full"/>, value: "clean" },
-      { label: "Bold Statement", icon: <div className="w-3 h-3 bg-orange-500 rounded-full"/>, value: "bold" },
+      {
+        label: "Low (<165 spm)",
+        icon: <Wind className="w-4 h-4" />,
+        value: "low",
+        traits: ["lowCadence"],
+        summary: "Low cadence",
+      },
+      {
+        label: "Medium (165-180 spm)",
+        icon: <Activity className="w-4 h-4" />,
+        value: "medium",
+        traits: [],
+        summary: "Medium cadence",
+      },
+      {
+        label: "High (>180 spm)",
+        icon: <Zap className="w-4 h-4" />,
+        value: "high",
+        traits: ["highCadence"],
+        summary: "High cadence",
+      },
+    ]
+  },
+  {
+    id: 4,
+    text: "Gait / arch type?",
+    options: [
+      {
+        label: "Neutral",
+        icon: <Sparkles className="w-4 h-4" />,
+        value: "neutral",
+        traits: ["neutral"],
+        summary: "Neutral gait",
+      },
+      {
+        label: "Mild overpronation",
+        icon: <Activity className="w-4 h-4" />,
+        value: "mild-overpronation",
+        traits: ["needsStability"],
+        summary: "Mild overpronation",
+      },
+      {
+        label: "Overpronation",
+        icon: <Wind className="w-4 h-4" />,
+        value: "overpronation",
+        traits: ["needsStability"],
+        summary: "Overpronation",
+      },
     ]
   }
 ];
 
-// --- DATABASE LENGKAP (8 KOMBINASI) ---
-// Format Key: [Goal]-[Cushion]-[Vibe]
-// productId merujuk pada ID di page.tsx
-const recommendations: Record<string, any> = {
-  // 1. LIFESTYLE GROUP
-  "lifestyle-soft-clean": { productId: 3, name: "Ultraboost Light", image: "https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&q=80&w=800", desc: "The ultimate comfort for your daily minimalist rotation." },
-  "lifestyle-soft-bold": { productId: 4, name: "Air Max 97", image: "https://images.unsplash.com/photo-1584539696499-122580769d67?auto=format&fit=crop&q=80&w=800", desc: "Bold design with pillow-soft cushioning for making a statement." },
-  "lifestyle-responsive-clean": { productId: 2, name: "Zoom Fly 5", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800", desc: "Sleek looks with a snappy feel for the fast-paced city life." },
-  "lifestyle-responsive-bold": { productId: 1, name: "Velocity Nitro 2", image: "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&q=80&w=800", desc: "Aggressive style meets responsive agility." },
+type ProductProfile = {
+  productId: number;
+  name: string;
+  image: string;
+  desc: string;
+  traits: Trait[];
+  tech: string[];
+};
 
-  // 2. PERFORMANCE GROUP
-  "performance-soft-clean": { productId: 3, name: "Ultraboost Light", image: "https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&q=80&w=800", desc: "Energy return that keeps you running longer in style." },
-  "performance-soft-bold": { productId: 4, name: "Air Max 97", image: "https://images.unsplash.com/photo-1584539696499-122580769d67?auto=format&fit=crop&q=80&w=800", desc: "Iconic performance cushioning with a standout look." },
-  "performance-responsive-clean": { productId: 2, name: "Zoom Fly 5", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800", desc: "Race-day engineering wrapped in a clean silhouette." },
-  "performance-responsive-bold": { productId: 1, name: "Velocity Nitro 2", image: "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&q=80&w=800", desc: "Explosive speed and grip for the serious athlete." },
-  
-  // Fallback
-  "default": { productId: 2, name: "Zoom Fly 5", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800", desc: "The perfect hybrid of speed and style." }
+type MatchResult = ProductProfile & {
+  fitScore: number;
+  reasons: string[];
+  profile: string;
+  note?: string;
+};
+
+const traitReasons: Record<Trait, string> = {
+  easy: "Plush cushioning for relaxed, easy miles.",
+  tempo: "Responsive feel that supports steady tempo runs.",
+  race: "Light, snappy platform for faster efforts.",
+  road: "Smooth transitions on hard surfaces.",
+  mixed: "Grippy outsole suited for mixed terrain.",
+  treadmill: "Controlled, smooth ride for treadmill sessions.",
+  lowCadence: "Stable base for longer stride patterns.",
+  highCadence: "Lightweight build for quick turnover.",
+  neutral: "Neutral platform for balanced gait mechanics.",
+  needsStability: "Extra support recommended for stability needs.",
+};
+
+const productProfiles: ProductProfile[] = [
+  {
+    productId: 1,
+    name: "Velocity Nitro 2",
+    image: "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&q=80&w=800",
+    desc: "Responsive daily trainer built for versatile training days.",
+    traits: ["tempo", "mixed", "road", "neutral"],
+    tech: ["Nitro Foam midsole", "Pumagrip outsole", "Engineered mesh upper"],
+  },
+  {
+    productId: 2,
+    name: "Adizero EVO SL",
+    image: "https://assets.adidas.com/images/h_840,f_auto,q_auto,fl_lossy,c_fill,g_auto/b8d2e6f0cdd940f6bb2988cb68ee5bf0_9366/Sepatu_Adizero_EVO_SL_Hitam_JP7149_HM1.jpg",
+    desc: "Lightweight speed trainer for fast-paced road work.",
+    traits: ["race", "road", "highCadence", "neutral"],
+    tech: ["Lightstrike Pro", "Engineered mesh upper", "Lightweight build"],
+  },
+  {
+    productId: 3,
+    name: "Ultraboost Light",
+    image: "https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&q=80&w=800",
+    desc: "Smooth, cushioned ride for daily mileage and recovery.",
+    traits: ["easy", "road", "lowCadence", "neutral"],
+    tech: ["Light Boost midsole", "Primeknit+ upper", "Continental rubber"],
+  },
+  {
+    productId: 4,
+    name: "Air Max 97",
+    image: "https://static.nike.com/a/images/t_PDP_864_v1/f_auto,b_rgb:f5f5f5,u_9ddf04c7-2a9a-4d76-add1-d15af8f0263d,c_scale,fl_relative,w_1.0,h_1.0,fl_layer_apply/6a3671b8-f115-44f6-9ab6-3798d55210eb/custom-nike-air-max-97-shoes-by-you.png",
+    desc: "Iconic cushioning and comfort for casual strides.",
+    traits: ["easy", "road", "lowCadence", "neutral"],
+    tech: ["Full Air unit", "Synthetic upper", "Rubber outsole"],
+  },
+  {
+    productId: 5,
+    name: "Gel-Nimbus 26",
+    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800",
+    desc: "Premium cushioning for long, easy runs and recovery days.",
+    traits: ["easy", "road", "lowCadence", "neutral"],
+    tech: ["FF BLAST+ ECO", "Engineered knit upper", "AHAR+ outsole"],
+  },
+  {
+    productId: 6,
+    name: "FuelCell Rebel v4",
+    image: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&q=80&w=800",
+    desc: "Snappy, lightweight trainer for tempo and speed workouts.",
+    traits: ["tempo", "road", "highCadence", "neutral"],
+    tech: ["FuelCell foam", "FantomFit mesh", "NDurance rubber"],
+  },
+  {
+    productId: 7,
+    name: "Clifton 10",
+    image: "https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&q=80&w=800",
+    desc: "Smooth, soft ride tuned for everyday mileage.",
+    traits: ["easy", "road", "lowCadence", "neutral"],
+    tech: ["CMEVA midsole", "Jacquard mesh", "Durabrasion rubber"],
+  },
+  {
+    productId: 8,
+    name: "Cloudmonster 2",
+    image: "https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&q=80&w=800",
+    desc: "High-stack cushioning with energetic bounce for mixed training.",
+    traits: ["tempo", "road", "mixed", "neutral"],
+    tech: ["Helion superfoam", "CloudTec geometry", "Speedboard"],
+  },
+];
+
+const buildMatch = (answers: AnswerOption[]): MatchResult => {
+  const traits = new Set<Trait>();
+  const profileParts: string[] = [];
+
+  answers.forEach((answer) => {
+    answer.traits.forEach((trait) => traits.add(trait));
+    if (answer.summary) {
+      profileParts.push(answer.summary);
+    }
+  });
+
+  const traitList = Array.from(traits);
+  const maxScore = traitList.length || 1;
+  let best = productProfiles[0];
+  let bestScore = -1;
+  let matchedTraits: Trait[] = [];
+
+  for (const product of productProfiles) {
+    const matched = product.traits.filter((trait) => traits.has(trait));
+    const score = matched.length;
+    if (score > bestScore) {
+      best = product;
+      bestScore = score;
+      matchedTraits = matched;
+    }
+  }
+
+  const reasons = matchedTraits
+    .map((trait) => traitReasons[trait])
+    .filter(Boolean)
+    .slice(0, 3);
+
+  return {
+    ...best,
+    fitScore: Math.round((bestScore / maxScore) * 100),
+    reasons,
+    profile: profileParts.join(" • "),
+    note: traits.has("needsStability")
+      ? "Your gait suggests extra stability support. Consider stability trainers or insoles if needed."
+      : undefined,
+  };
 };
 
 export default function ShoeMatchmaker({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<AnswerOption[]>([]);
   const [isCalculating, setIsCalculating] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<MatchResult | null>(null);
 
-  const handleOptionClick = (value: string) => {
-    const newAnswers = [...answers, value];
+  const handleOptionClick = (option: AnswerOption) => {
+    const newAnswers = [...answers, option];
     setAnswers(newAnswers);
 
     if (step < questions.length - 1) {
@@ -72,13 +295,10 @@ export default function ShoeMatchmaker({ onClose }: { onClose: () => void }) {
     } else {
       setIsCalculating(true);
       setTimeout(() => {
-        // Logic Match
-        const key = newAnswers.join('-');
-        console.log("User Pattern:", key); // Debugging di console
-        const match = recommendations[key] || recommendations["default"];
+        const match = buildMatch(newAnswers);
         setResult(match);
         setIsCalculating(false);
-      }, 1500);
+      }, 900);
     }
   };
 
@@ -130,7 +350,7 @@ export default function ShoeMatchmaker({ onClose }: { onClose: () => void }) {
                 <h2 className="text-2xl font-bold mb-6 text-gray-900 leading-tight">{questions[step].text}</h2>
                 <div className="space-y-3">
                   {questions[step].options.map((opt) => (
-                    <button key={opt.label} onClick={() => handleOptionClick(opt.value)} className="w-full flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-black hover:bg-gray-50 transition-all group text-left">
+                    <button key={opt.label} onClick={() => handleOptionClick(opt)} className="w-full flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-black hover:bg-gray-50 transition-all group text-left">
                       <span className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 group-hover:bg-white group-hover:shadow-sm transition-all">{opt.icon}</span>
                       <span className="font-medium text-gray-700 group-hover:text-black">{opt.label}</span>
                       <ArrowRight className="w-4 h-4 ml-auto opacity-0 group-hover:opacity-100 transition-opacity -translate-x-2 group-hover:translate-x-0" />
@@ -151,8 +371,18 @@ export default function ShoeMatchmaker({ onClose }: { onClose: () => void }) {
             {/* Result View */}
             {result && (
               <motion.div key="result" initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full text-center">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-2">PERFECT MATCH</p>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">{result.name}</h2>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-2">GAIT MATCH</p>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{result.name}</h2>
+                <p className="text-xs text-gray-500 mb-4">{result.profile}</p>
+                <div className="mb-5">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-gray-400">
+                    <span>Fit Score</span>
+                    <span>{result.fitScore}%</span>
+                  </div>
+                  <div className="h-2 w-full bg-gray-100 rounded-full mt-2 overflow-hidden">
+                    <div className="h-full bg-black rounded-full" style={{ width: `${result.fitScore}%` }} />
+                  </div>
+                </div>
                 
                 <div className="relative w-full h-48 bg-gray-50 rounded-2xl mb-5 overflow-hidden flex items-center justify-center group">
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,white,transparent)] opacity-50" />
@@ -163,7 +393,32 @@ export default function ShoeMatchmaker({ onClose }: { onClose: () => void }) {
                     />
                 </div>
                 
-                <p className="text-sm text-gray-600 mb-6 leading-relaxed px-2">{result.desc}</p>
+                <p className="text-sm text-gray-600 mb-4 leading-relaxed px-2">{result.desc}</p>
+
+                {result.reasons.length > 0 && (
+                  <div className="text-left mb-4 px-2">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">Why this match</p>
+                    <ul className="space-y-2 text-sm text-gray-600">
+                      {result.reasons.map((reason) => (
+                        <li key={reason} className="flex items-start gap-2">
+                          <span className="mt-1 h-1.5 w-1.5 rounded-full bg-black/70" />
+                          <span>{reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {result.note && (
+                  <p className="text-xs text-amber-600 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 mb-4">
+                    {result.note}
+                  </p>
+                )}
+
+                <div className="text-left mb-6 px-2">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">Tech stack</p>
+                  <p className="text-xs text-gray-500">{result.tech.join(" • ")}</p>
+                </div>
                 
                 {/* BUTTON YANG SUDAH DIPERBAIKI */}
                 <button 

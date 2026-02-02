@@ -5,6 +5,8 @@ import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from
 import { ShoppingBag, ArrowRight, Layers, Wind, Activity, ArrowUpRight, Sparkles } from 'lucide-react';
 import Navbar from '@/app/components/Navbar';
 import ShoeMatchmaker from '@/app/components/Shoematchmaker';
+import CartSidebar from '@/app/components/CartSidebar';
+import { useCart } from '@/app/store/useCart';
 
 // --- DATA ---
 const products = [
@@ -35,7 +37,7 @@ const products = [
     tech_specs: { upper: "Primeknit+ Forged", mid: "Light Boost", out: "Continental™" },
     category: "women"
   },
-   {
+  {
     id: 4,
     name: "Air Max 97",
     brand: "NIKE",
@@ -43,13 +45,52 @@ const products = [
     image: "https://static.nike.com/a/images/t_PDP_864_v1/f_auto,b_rgb:f5f5f5,u_9ddf04c7-2a9a-4d76-add1-d15af8f0263d,c_scale,fl_relative,w_1.0,h_1.0,fl_layer_apply/6a3671b8-f115-44f6-9ab6-3798d55210eb/custom-nike-air-max-97-shoes-by-you.png",
     tech_specs: { upper: "Synthetic", mid: "Full Air Unit", out: "Rubber" },
     category: "women"
+  },
+  {
+    id: 5,
+    name: "Gel-Nimbus 26",
+    brand: "ASICS",
+    price: "IDR 3.300.000",
+    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800",
+    tech_specs: { upper: "Engineered Knit", mid: "FF BLAST+ ECO", out: "AHAR+ Rubber" },
+    category: "men"
+  },
+  {
+    id: 6,
+    name: "FuelCell Rebel v4",
+    brand: "NEW BALANCE",
+    price: "IDR 2.999.000",
+    image: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&q=80&w=800",
+    tech_specs: { upper: "FantomFit Mesh", mid: "FuelCell", out: "NDurance" },
+    category: "men"
+  },
+  {
+    id: 7,
+    name: "Clifton 10",
+    brand: "HOKA",
+    price: "IDR 3.150.000",
+    image: "https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&q=80&w=800",
+    tech_specs: { upper: "Jacquard Mesh", mid: "CMEVA", out: "Durabrasion Rubber" },
+    category: "women"
+  },
+  {
+    id: 8,
+    name: "Cloudmonster 2",
+    brand: "ON",
+    price: "IDR 3.250.000",
+    image: "https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&q=80&w=800",
+    tech_specs: { upper: "Engineered Mesh", mid: "Helion Superfoam", out: "CloudTec Rubber" },
+    category: "women"
   }
 ];
 
+type Product = typeof products[number];
+
 // --- COMPONENT: RESPONSIVE MAGLEV CARD ---
-const ProductCard = ({ product }: { product: typeof products[0] }) => {
+const ProductCard = ({ product, anchorId }: { product: Product; anchorId?: string }) => {
   const [isDeconstructed, setIsDeconstructed] = useState(false);
   const [isHoverable, setIsHoverable] = useState(false); // State check device
+  const addToCart = useCart((state) => state.addToCart);
 
   useEffect(() => {
     // Cek apakah device punya kemampuan hover (bukan touch)
@@ -80,7 +121,8 @@ const ProductCard = ({ product }: { product: typeof products[0] }) => {
   }
 
   return (
-    <motion.div 
+    <motion.div
+      id={anchorId}
       style={{ 
         rotateX: isHoverable ? rotateX : 0, 
         rotateY: isHoverable ? rotateY : 0, 
@@ -89,7 +131,7 @@ const ProductCard = ({ product }: { product: typeof products[0] }) => {
       onMouseMove={onMouseMove} 
       onMouseLeave={onMouseLeave}
       // Mobile: h-[380px], Desktop: h-[450px]
-      className="group relative w-full h-[450px] bg-white rounded-3xl border border-gray-100 transition-all duration-300 select-none perspective-1000"
+      className="group relative w-full h-112.5 bg-white rounded-3xl border border-gray-100 transition-all duration-300 select-none perspective-1000"
     >
       {/* Glare Effect (Hidden on mobile) */}
       <div className="hidden md:block absolute inset-0 z-40 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none mix-blend-overlay" style={{ background: `radial-gradient(circle at ${glareX.get()} ${glareY.get()}, rgba(255,255,255,0.8), transparent 80%)` }} />
@@ -125,7 +167,15 @@ const ProductCard = ({ product }: { product: typeof products[0] }) => {
 
         <div className="absolute bottom-0 w-full p-5 md:p-6 flex justify-between items-end bg-linear-to-t from-white via-white/90 to-transparent transform translate-z-10">
             <div><p className="text-[10px] md:text-xs text-gray-500 mb-1">Price</p><p className="text-base md:text-lg font-bold text-gray-900">{product.price}</p></div>
-            <button className="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center active:bg-gray-700 md:hover:bg-gray-700 transition-colors"><ShoppingBag className="w-4 h-4" /></button>
+            <button 
+            onClick={(e) => {
+              e.stopPropagation();
+              addToCart(product);
+            }}
+            className="w-10 h-10 rounded-full bg-gray-900 text-white flex items-center justify-center active:bg-gray-700 transition-colors"
+            >
+              <ShoppingBag className="w-4 h-4" />
+            </button>
         </div>
       </div>
     </motion.div>
@@ -142,9 +192,14 @@ const Hero = ({ onOpenQuiz }: { onOpenQuiz: () => void }) => (
       <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="text-base md:text-lg text-gray-500 max-w-md mx-auto lg:mx-0 leading-relaxed">Designed for the minimalists who demand performance. Experience the perfect balance of aesthetic and engineering.</motion.p>
       
       <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-        <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="bg-black text-white px-8 py-4 rounded-full text-sm font-medium flex items-center justify-center gap-3 hover:bg-gray-800 transition-colors">
-            Shop Collection <ArrowRight className="w-4 h-4" />
-        </motion.button>
+        <motion.a
+          href="#men"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className="bg-black text-white px-8 py-4 rounded-full text-sm font-medium flex items-center justify-center gap-3 hover:bg-gray-800 transition-colors"
+        >
+          Shop Collection <ArrowRight className="w-4 h-4" />
+        </motion.a>
         <motion.button onClick={onOpenQuiz} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="bg-white text-black border border-gray-200 px-8 py-4 rounded-full text-sm font-medium flex items-center justify-center gap-3 hover:bg-gray-50 transition-colors shadow-sm">
             Find My Fit <Sparkles className="w-4 h-4 text-yellow-500" />
         </motion.button>
@@ -168,22 +223,75 @@ const SectionTitle = ({ title, subtitle }: { title: string, subtitle: string }) 
 // --- MAIN PAGE ---
 export default function App() {
   const [showMatchmaker, setShowMatchmaker] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const searchResults = normalizedQuery
+    ? products
+        .map((product) => {
+          const haystack = [
+            product.name,
+            product.brand,
+            product.category,
+            product.tech_specs.upper,
+            product.tech_specs.mid,
+            product.tech_specs.out,
+          ]
+            .join(" ")
+            .toLowerCase();
+
+          const words = haystack.split(/[\s/-]+/).filter(Boolean);
+          const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+          let score = 0;
+
+          for (const token of tokens) {
+            if (haystack.includes(token)) score += 1;
+            if (words.some((word) => word.startsWith(token))) score += 2;
+          }
+
+          return { product, score };
+        })
+        .filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6)
+        .map(({ product }) => product)
+    : [];
+  const menProducts = products.filter((product) => product.category === "men");
+  const womenProducts = products.filter((product) => product.category === "women");
 
   return (
     <div className="min-h-screen bg-white selection:bg-black selection:text-white font-sans overflow-x-hidden">
-      <Navbar />
+      <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} searchResults={searchResults} />
+      <CartSidebar />
       
       <AnimatePresence>
         {showMatchmaker && <ShoeMatchmaker onClose={() => setShowMatchmaker(false)} />}
       </AnimatePresence>
 
       <Hero onOpenQuiz={() => setShowMatchmaker(true)} />
+
+      {searchQuery && (
+        <section id="search-results" className="py-12 md:py-16 px-4 md:px-6 max-w-7xl mx-auto">
+          <SectionTitle title="Search" subtitle="Results." />
+          {searchResults.length === 0 ? (
+            <div className="bg-gray-50 rounded-2xl p-10 text-center text-gray-500">
+              No products match "{searchQuery}" yet. Try a brand, model, or tech.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+              {searchResults.map((product) => (
+                <ProductCard key={`search-${product.id}`} product={product} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       
       <section id="new-arrivals" className="py-16 md:py-24 px-4 md:px-6 max-w-7xl mx-auto scroll-mt-20">
         <SectionTitle title="Selected" subtitle="Tech." />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {products.slice(0, 3).map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} anchorId={`product-${product.id}`} />
           ))}
         </div>
          <div className="mt-8 text-center md:hidden">
@@ -204,12 +312,12 @@ export default function App() {
                 </div>
              </div>
              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 content-center">
-                {products.filter(p => p.category === 'men').map((product) => (
+                {menProducts.map((product) => (
                     // TAMBAHKAN ID DISINI JUGA (Optional, kalau produk muncul lagi)
                     // Note: ID HTML harus unik. Jika produk yang sama muncul 2x, scroll akan lari ke yang pertama.
                     // Untuk amannya, kita pasang ID hanya di "Selected Tech" (New Arrivals) atau pastikan unik.
                     // Kalau mau simpel, biarkan ID hanya ada di New Arrivals untuk demo ini.
-                    <ProductCard key={product.id} product={product} />
+                    <ProductCard key={product.id} product={product} anchorId={product.id > 3 ? `product-${product.id}` : undefined} />
                 ))}
              </div>
           </div>
@@ -221,8 +329,8 @@ export default function App() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
              {/* Note: Order classes are useful here to keep image on top on mobile if desired, or keep as is */}
              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 content-center order-2 lg:order-1">
-                {products.filter(p => p.category === 'women').map((product) => (
-                    <ProductCard key={product.id} product={product} />
+                {womenProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} anchorId={product.id > 3 ? `product-${product.id}` : undefined} />
                 ))}
              </div>
              <div className="relative h-100 md:h-150 rounded-3xl overflow-hidden group order-1 lg:order-2">
